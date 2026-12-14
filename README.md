@@ -15,7 +15,9 @@
 | [Qoder CLI](https://docs.qoder.com/cli/Skills) | `~/.qoder/skills/` | `.qoder/skills/` | `/ui-experience-review` |
 | [Grok Build 终端版](https://docs.grok.com/build/features/skills-plugins-marketplaces) | `~/.grok/skills/` | `.grok/skills/` | `/ui-experience-review` |
 
-### 用 Git 安装
+### 从安装包或 Git 安装
+
+使用安装包时，把解压出的 `ui-experience-review` 文件夹放到上表对应的技能目录，避免多嵌套一层。使用 Git 前确认远端版本中已包含下文的范围快照和分项校验。
 
 在 macOS、Linux 或 Git Bash 中执行。下面以 Claude Code 为例。使用其他客户端时，按表格替换第一行，例如 Qoder CLI 用 `skills_dir="$HOME/.qoder/skills"`。
 
@@ -25,7 +27,7 @@ mkdir -p "$skills_dir"
 git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$skills_dir/ui-experience-review"
 ```
 
-只在当前项目使用时，可将技能文件夹复制到表中的项目目录。要随项目提交，请只复制 [SKILL.md](SKILL.md)、[references/](references/) 和 [agents/](agents/)，避免带入嵌套的 `.git` 目录。
+只在当前项目使用时，复制 [SKILL.md](SKILL.md)、[references/](references/)、[agents/](agents/) 和 [scripts/](scripts/)，四者放在同一个 `ui-experience-review` 目录下。保留 scripts/check_coverage.py，不带入嵌套的 `.git` 目录。
 
 ### Codex 也可用技能安装器
 
@@ -38,7 +40,13 @@ SKILL.md 位于仓库根目录，请使用路径 .，安装目录名为 ui-exper
 
 ### 检查是否加载
 
-打开新会话，输入表中的调用命令，检查能否选中技能。若找不到，请确认安装目录下的文件路径是 `ui-experience-review/SKILL.md`，且同级有 `references/`。Qoder CLI 还可以用 `/skills` 检查启用状态。
+打开新会话，输入表中的调用命令，检查能否选中技能。若找不到，先核对目录层级。Qoder CLI 还可以用 `/skills` 检查启用状态。
+
+覆盖校验使用 Python 3 标准库。在技能根目录运行以下命令，帮助中应同时出现 `--init` 和 `--extend`。该命令只检查脚本能否启动，不代表评审完成。
+
+```sh
+python3 scripts/check_coverage.py --help
+```
 
 其他支持 Agent Skills 的客户端可按各自文档安装完整技能目录。[agents/openai.yaml](agents/openai.yaml) 提供 Codex 的展示信息和默认提示，评审规则写在 `SKILL.md` 和 `references/` 中。如果客户端能读取项目文件但不支持技能发现，可以直接要求它读取这两个位置并按任务选用专项。
 
@@ -50,11 +58,18 @@ SKILL.md 位于仓库根目录，请使用路径 .，安装目录名为 ui-exper
 
 | 你的要求 | 技能会做什么 |
 | --- | --- |
-| 只评审、看看怎么优化 | 给出问题证据、用户影响、严重程度、修复顺序和复验方法，不改项目 |
+| 只给页面地址、看看页面、评审系统或流程 | 默认在指定范围内三轮检查，覆盖关联弹窗和所有适用规则，不改项目 |
+| 只看一个组件、只查某个方面 | 局部检查及直接影响，不强制整页矩阵 |
 | 给设计方案、做原型 | 说明推荐布局、核心组件和取舍，按需制作局部可运行原型，不改业务项目 |
 | 直接优化并复验 | 在授权范围内修改界面，检查受影响的操作和状态，对照改动前后的效果 |
 
-首次只提供页面入口时，默认评审。如果已经明确要求实施，再补发地址会继续原任务。希望先看方案时，加上“等我确认后再改”。
+如果已经明确要求实施，再补发地址会继续原任务。希望先看方案时，加上“等我确认后再改”。
+
+### 怎样判断是否查全
+
+整页评审会先独立登记页面、弹窗和能力，再检查正常使用、深入场景和反向复核。尼尔森 H1–H10 各自记录结论，可以共用证据。报告会说明范围、缺口和校验结果。明确要求“按尼尔森十条逐条展示”时，交付逐条列出证据。需要读屏实听时请说明目标平台。
+
+按[覆盖说明](references/coverage.md)在临时目录保留范围、底稿和快照。校验模式返回 0 只说明结构完整，仍须核对入口及真实证据。返回 1 需补查，返回 2 只能报告部分覆盖。旧版底稿缺少快照和分项记录时，请保留原文件，在新文件初始化后迁移可核实的证据。
 
 ## 使用示例
 
@@ -97,7 +112,8 @@ $ui-experience-review 直接优化 /stores/edit 的移动端表单。
 | 专项 | 重点 |
 | --- | --- |
 | [视觉设计](references/visual-design.md) | 判断整屏焦点，探索不同构图，打磨字阶、留白、色彩和组件比例 |
-| [体验评审](references/review.md) | 用 20 项原则和判断依据解释问题，检查跨页面一致性与连续操作负担，区分 P0–P3 严重程度和修复顺序 |
+| [体验评审](references/review.md) | 对照尼尔森十大原则与专项依据，检查一致性和连续操作负担，区分 P0–P3 严重程度和修复顺序 |
+| [覆盖与校验](references/coverage.md) | 核对范围变化、三轮记录、分项结论、证据及受阻原因 |
 | [交互重构](references/interaction.md) | 找出重复输入、跳转和定位成本，比较行内展开、主从分栏与独立详情页 |
 | [移动端与触控](references/mobile.md) | 检查触控区域、软键盘、手势、横竖屏、长列表和横向表格 |
 | [可访问性](references/accessibility.md) | 检查键盘路径、焦点、对比度、缩放与辅助技术可识别的信息 |
