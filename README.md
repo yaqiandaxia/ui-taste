@@ -1,36 +1,52 @@
 # UI Taste · UI 评审与优化
 
-`ui-experience-review` 是一个面向 Codex 的 Skill。它从用户要完成的任务出发，在浏览器里检查界面，解释哪里影响阅读或操作，给出设计方案。你也可以让它直接修改项目，再用相同的数据和操作路径复验。
+`ui-experience-review` 是一个可在 Codex、Claude Code、Qoder CLI 和 Grok Build 终端版中使用的 UI 体验评审技能。它从用户要完成的任务出发，在浏览器里检查界面，解释哪里影响阅读或操作，给出设计方案。你也可以让它直接修改项目，再用相同的数据和操作路径复验。
 
 例如，审核员每天要连续核对几十张单据。除了检查表格是否好读，它还会关注打开详情后能否看到审核依据、返回时是否还在原来那一行，以及能否用键盘继续处理下一单。
 
-## 安装
+## 安装与调用
 
-仓库名是 `ui-taste`，在 Codex 中调用时使用 **`$ui-experience-review`**。以下两种方式任选一种，避免重复安装。
+仓库名是 `ui-taste`，技能名是 `ui-experience-review`。按所用客户端选择一个安装位置。用户目录适用于个人的所有项目，项目目录相对于项目根目录。
 
-### 方式一 · 在 Codex 中安装
+| 客户端与官方文档 | 用户目录 | 项目目录 | 手动调用 |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/` | `.agents/skills/` | `$ui-experience-review` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/` | `.claude/skills/` | `/ui-experience-review` |
+| [Qoder CLI](https://docs.qoder.com/cli/Skills) | `~/.qoder/skills/` | `.qoder/skills/` | `/ui-experience-review` |
+| [Grok Build 终端版](https://docs.grok.com/build/features/skills-plugins-marketplaces) | `~/.grok/skills/` | `.grok/skills/` | `/ui-experience-review` |
 
-把下面这段话发给 Codex。
+### 用 Git 安装
+
+在 macOS、Linux 或 Git Bash 中执行。下面以 Claude Code 为例。使用其他客户端时，按表格替换第一行，例如 Qoder CLI 用 `skills_dir="$HOME/.qoder/skills"`。
+
+```bash
+skills_dir="$HOME/.claude/skills"
+mkdir -p "$skills_dir"
+git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$skills_dir/ui-experience-review"
+```
+
+只在当前项目使用时，可将技能文件夹复制到表中的项目目录。要随项目提交，请只复制 [SKILL.md](SKILL.md)、[references/](references/) 和 [agents/](agents/)，避免带入嵌套的 `.git` 目录。
+
+### Codex 也可用技能安装器
+
+已用 Git 安装的用户可跳过这一步。把下面这段话发给 Codex。
 
 ```text
 $skill-installer 请从 https://github.com/yaqiandaxia/ui-taste 安装技能。
 SKILL.md 位于仓库根目录，请使用路径 .，安装目录名为 ui-experience-review。
 ```
 
-### 方式二 · 使用 Git 安装
+### 检查是否加载
 
-在 macOS、Linux 或 Git Bash 终端中执行，安装到当前用户的技能目录，供多个项目使用。
+打开新会话，输入表中的调用命令，检查能否选中技能。若找不到，请确认安装目录下的文件路径是 `ui-experience-review/SKILL.md`，且同级有 `references/`。Qoder CLI 还可以用 `/skills` 检查启用状态。
 
-```bash
-mkdir -p "$HOME/.agents/skills"
-git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$HOME/.agents/skills/ui-experience-review"
-```
+其他支持 Agent Skills 的客户端可按各自文档安装完整技能目录。[agents/openai.yaml](agents/openai.yaml) 提供 Codex 的展示信息和默认提示，评审规则写在 `SKILL.md` 和 `references/` 中。如果客户端能读取项目文件但不支持技能发现，可以直接要求它读取这两个位置并按任务选用专项。
 
-安装后，在 Codex 中输入 `$ui-experience-review` 选择技能。如果没有出现，重启 Codex，并检查安装目录下是否直接包含 [SKILL.md](SKILL.md)、[agents/](agents/) 和 [references/](references/)。更多说明见 [Codex 官方技能文档](https://developers.openai.com/codex/skills/)。
+**浏览器与截图**　技能本身不附带浏览器。检查点击、滚动、焦点和返回行为时，客户端需要能操作浏览器并访问目标页面。只有截图时，需使用支持图像输入的模型，评审范围限于画面中可见的内容。
 
 ## 使用方法
 
-在项目中打开 Codex，输入技能名，附上页面地址、项目路由或截图，再说明**谁在使用、要完成什么、希望改到哪一步**。只检查某个设备或需要保留某项交互时，直接写进请求。
+在项目中打开客户端，输入上表中的调用命令，附上页面地址、项目路由或截图，再说明**谁在使用、要完成什么、希望改到哪一步**。只检查某个设备或需要保留某项交互时，直接写进请求。
 
 | 你的要求 | 技能会做什么 |
 | --- | --- |
@@ -42,12 +58,12 @@ git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$HOME/.agents/s
 
 ## 使用示例
 
-将示例路由替换为自己的页面。要观察真实交互，请提供可访问的页面或能在本地运行的项目。
+前两个示例使用 Claude Code、Qoder CLI 和 Grok Build 终端版的 `/` 命令，第三个使用 Codex 的 `$` 调用方式。切换客户端时只需替换开头的调用命令，再把路由换成自己的页面。
 
 ### 1. 评审 PC 审批流程
 
 ```text
-$ui-experience-review 只评审 PC 端 /approvals，不改代码。
+/ui-experience-review 只评审 PC 端 /approvals，不改代码。
 审核员要连续处理多张单据。请从待办列表进入详情，逐个查看审批节点，
 比较同一单据在列表和详情里的状态、操作入口和提示。
 连续查看两条后，检查返回时的筛选、页码、滚动位置和键盘焦点。
@@ -62,7 +78,7 @@ $ui-experience-review 只评审 PC 端 /approvals，不改代码。
 ### 2. 给普通的数据看板重新设计布局
 
 ```text
-$ui-experience-review 参考我上传的看板截图，给区域经理设计两个布局方案。
+/ui-experience-review 参考我上传的看板截图，给区域经理设计两个布局方案。
 经理每天先找偏离目标最大的区域，再看趋势。请保留现有指标和单位，
 比较两种构图的首屏信息、阅读顺序和取舍，推荐一版。只给方案，不改代码。
 ```
