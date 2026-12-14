@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI 评审与优化"
+  short_description: "评审视觉与操作体验，重构交互路径，检查移动端和可访问性并复验改动"
+  default_prompt: "使用 $ui-experience-review 按我的要求处理界面，未指定任务时只评审整屏审美与交互体验，给出改进优先级和建议。"
