@@ -45,17 +45,27 @@ RULES = {
 STATUS = ("通过", "问题", "受阻", "不适用")
 OBSERVED = STATUS[:2]
 REQUIRED = {"整屏层级", "理解与判断", CHALLENGE, "读屏实测"}
-METHODS = {"操作", "模拟操作", "量测", "观察", "材料", "读屏", "真机"}
+METHODS = {"操作", "模拟操作", "量测", "观察", "材料", "读屏", "真机", "实听"}
+TASK = "任务·"
 HANDS_ON = {item for items in EXTRA.values() for item in items} - {"同名长文与定位"}
 EMPTY = {"", "-", "—", "...", "…", "待填", "待检查", "待查", "未测", "暂无", "无", "正常",
          "已检查", "已覆盖", "同上", "todo", "tbd", "n/a", "ok", "pass", *STATUS}
+# Only explicit statements about the check itself contradict a positive result.
 BLOCKER = re.compile(r"无权限|权限不足|权限不够|无权访问|无法访问|未授权|时间不足|环境受限|"
-                     r"缺少.{0,5}(环境|权限|样本|设备)|没有安全样本|登录失败")
-OMISSION = re.compile(r"未(执行|核对|验证|覆盖|尝试|实测|测(?:试)?)|全部跳过|未做反例|"
-                      r"没有改变任何条件|仅凭截图|跳过(?:了)?(?:检查|复核|测试)")
-FILE = re.compile(r"(?<![\w./-])([\w./-]+\.(?:png|jpe?g|webp|gif|log|txt|json|mp4|webm|csv|har))"
-                  r"(?=$|[\s,#;:，。；、）)\x60])", re.I)
+                     r"缺少.{0,5}(环境|权限|样本|设备)|没有安全样本|登录失败|"
+                     r"\b(?:(?:permission|access) denied|no (?:access|permission)|unauthorized)\b", re.I)
+OMISSION = re.compile(r"(?:^|[，。；、\s])未(?:核对|验证|覆盖|执行|尝试)(?:$|[，。；、\s])|"
+                      r"未(?:执行(?:校验|检查|反例|测试)|实测|测(?:试)?|做反例)|全部跳过|"
+                      r"没有改变任何条件|仅凭截图|跳过(?:了)?(?:检查|复核|测试)|"
+                      r"\b(?:not (?:tested|checked|verified)|untested|skipped (?:the )?test)\b", re.I)
+BARE_FILE = re.compile(r"[\w./-]+\.(?:png|jpe?g|webp|gif|log|txt|json|mp4|webm|csv|har)", re.I)
 FIELD = "现场核对"
+
+
+def contradicts(text, exempt=False):
+    # UI labels can quote status messages, including negative phrases.
+    prose = re.sub(r'“[^”]*”|「[^」]*」|"[^"]*"|`[^`]*`', '', text)
+    return OMISSION.search(prose.strip()) or (exempt and BLOCKER.search(prose))
 
 
 def present(value):
@@ -91,19 +101,38 @@ def dump(path, data, replace=False):
     os.replace(temp.name, path)
 
 
+def split_scope(name, spec):
+    if isinstance(spec, list):
+        tags, tasks = spec, []
+    elif isinstance(spec, dict) and set(spec) == {"标签", "必查"}:
+        tags, tasks = spec["标签"], spec["必查"]
+    else:
+        raise ValueError(f"{name} 须为标签数组或包含标签和必查的对象")
+    if not present(name) or not isinstance(tags, list) or any(
+        not isinstance(tag, str) or tag not in EXTRA for tag in tags
+    ) or len(tags) != len(set(tags)):
+        raise ValueError(f"范围或标签无效 {name!r} {tags!r}")
+    if (not isinstance(tasks, (list, dict)) or any(not present(t) or t != t.strip() for t in tasks)
+            or len(tasks) != len(set(tasks)) or (isinstance(spec, dict) and not tasks)):
+        raise ValueError(f"{name} 必查须为非空、无重复的任务数组或取证映射")
+    if isinstance(tasks, dict) and any(not isinstance(v, str) or v not in METHODS - {"材料"} for v in tasks.values()):
+        raise ValueError(f"{name} 必查指定的取证方式无效")
+    return tags, tasks
+
+
 def plan(scope):
     matrix = {}
-    for name, tags in scope.items():
-        if not present(name) or not isinstance(tags, list) or any(
-            not isinstance(tag, str) or tag not in EXTRA for tag in tags
-        ) or len(tags) != len(set(tags)):
-            raise ValueError(f"范围或标签无效 {name!r} {tags!r}")
+    for name, spec in scope.items():
+        tags, tasks = split_scope(name, spec)
         rows = {FIELD: {"入口": "", "能力": dict.fromkeys(EXTRA), "关联": [], "依据": ""}}
-        for item in [*BASE, *(item for tag in tags for item in EXTRA[tag])]:
+        items = [*BASE, *(item for tag in tags for item in EXTRA[tag]), *(TASK + t for t in tasks)]
+        for item in items:
             row = {"轮次": 1 if item in FIRST else 3 if item == CHALLENGE else 2,
                    "状态": "待查", "方式": "", "动作": "", "观察": "", "证据": ""}
             if item == CHALLENGE:
                 row.update({"原判断": "", "改变条件": ""})
+            if item.startswith(TASK) and isinstance(tasks, dict):
+                row["要求方式"] = tasks[item[len(TASK):]]
             if item in RULES:
                 row["核对"] = {rule: ["待查", ""] for rule in RULES[item]}
             rows[item] = row
@@ -146,9 +175,9 @@ def check_notes(row, item):
                 or not present(pair[1])):
             raise ValueError(f"{key} 须填写 [状态, 具体结论或原因]")
         state, note = pair
-        if state == "不适用" and (BLOCKER.search(note) or OMISSION.search(note)):
+        if state == "不适用" and contradicts(note, exempt=True):
             raise ValueError(f"{key} 缺少条件不能代替不适用依据")
-        if state == "通过" and OMISSION.search(note):
+        if state == "通过" and contradicts(note):
             raise ValueError(f"{key} 有未核实内容，请补查或标受阻")
         if state in OBSERVED and note.strip() in seen:
             raise ValueError(f"{key} 重复结论，分别写明观察")
@@ -168,9 +197,10 @@ def check_evidence(row, folder):
     evidence = row.get("证据", "")
     if not isinstance(evidence, str):
         raise ValueError("证据须为文字")
-    for attachment in paths:
-        evidence = evidence.replace(attachment, " ")
-    for file in paths + FILE.findall(evidence):
+    # Retain legacy path-only evidence. Never infer attachments from a sentence.
+    if BARE_FILE.fullmatch(evidence.strip()):
+        paths = [*paths, evidence.strip()]
+    for file in paths:
         path = folder / file
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"证据文件不存在或为空 {file}")
@@ -184,11 +214,11 @@ def check_row(row, template, item, folder, seen):
     state = row["状态"]
     states = check_notes(row, item)
     if state == "不适用":
-        if item in REQUIRED:
+        if item in REQUIRED or item.startswith(TASK):
             raise ValueError("不可豁免")
         require(row, "原因", "依据")
         basis = row["原因"] + " " + row["依据"]
-        if row.get("已尝试") or row.get("剩余影响") or BLOCKER.search(basis) or OMISSION.search(basis):
+        if row.get("已尝试") or row.get("剩余影响") or contradicts(basis, exempt=True):
             raise ValueError("无法核实须记受阻，不得豁免")
     if state in OBSERVED and (row.get("已尝试") or row.get("剩余影响")):
         raise ValueError("仍含受阻信息，核实后更新状态和字段")
@@ -199,7 +229,11 @@ def check_row(row, template, item, folder, seen):
         method = row.get("方式")
         if not isinstance(method, str) or method not in METHODS:
             raise ValueError("补充取证方式 " + "、".join(sorted(METHODS)))
-        if item == "读屏实测":
+        if item.startswith(TASK):
+            required = template.get("要求方式")
+            if method == "材料" or (required and method != required):
+                raise ValueError(f"任务须用{required or '实际操作或量测'}取证，无法执行请记受阻")
+        if item == "读屏实测" or template.get("要求方式") == "读屏":
             require(row, "平台", "读屏软件")
             if method != "读屏":
                 raise ValueError("读屏结论须有实听记录")
@@ -207,13 +241,13 @@ def check_row(row, template, item, folder, seen):
         if item in HANDS_ON or keys.get("键盘路径", [None])[0] in OBSERVED:
             if method not in ("操作", "模拟操作", "真机", "读屏"):
                 raise ValueError("交互结论需要操作证据")
-        if state == "通过" and OMISSION.search(" ".join(row[k] for k in ("动作", "观察", "证据"))):
+        if state == "通过" and any(contradicts(row[k]) for k in ("动作", "观察", "证据")):
             raise ValueError("通过记录仍有未核实内容，补查或单列受阻项")
         if item == CHALLENGE:
             require(row, "原判断", "改变条件")
             if method == "材料":
                 raise ValueError("仅有材料无法证明已实测反例")
-            if row["原判断"].strip() == row["改变条件"].strip() or OMISSION.search(row["改变条件"]):
+            if row["原判断"].strip() == row["改变条件"].strip() or contradicts(row["改变条件"]):
                 raise ValueError("需说明具体改变的条件")
         evidence = tuple(row[k].strip() for k in ("动作", "观察", "证据"))
         if evidence in seen:
@@ -234,7 +268,8 @@ def check(scope, matrix, records, folder):
             continue
         for item in rows.keys() - expected.keys():
             errors.append(f"范围未登记 {name} / {item}")
-        for tag in scope[name]:
+        tags, _ = split_scope(name, scope[name])
+        for tag in tags:
             if all(isinstance(rows.get(k), dict) and rows[k].get("状态") == "不适用"
                    for k in EXTRA[tag]):
                 errors.append(f"{name} / {tag} 已登记但整组被豁免，请核实适用性")
@@ -246,7 +281,7 @@ def check(scope, matrix, records, folder):
                 if item == FIELD:
                     all_blocked = all(isinstance(rows.get(k), dict) and rows[k].get("状态") == "受阻"
                                       for k in expected if k != FIELD)
-                    check_inventory(row, scope[name], scope, name, all_blocked)
+                    check_inventory(row, tags, scope, name, all_blocked)
                     continue
                 check_row(row, template, item, folder, seen)
             except ValueError as error:
@@ -288,7 +323,7 @@ def main():
     parser.add_argument("records", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--init", action="store_true", help="首次登记范围并生成空白记录")
-    group.add_argument("--extend", action="store_true", help="增补范围和标签，保留已有记录")
+    group.add_argument("--extend", action="store_true", help="增补范围、标签和必查任务，保留已有记录")
     args = parser.parse_args()
     src, target = args.scope, args.records
     snapshot = target.with_name(target.name + ".scope")
@@ -305,11 +340,12 @@ def main():
         return 0
     if not snapshot.is_file():
         raise ValueError("缺少首次登记的范围快照，旧版请用新文件 --init 并逐项补证")
-    original = load(snapshot)
-    plan(original)
-    for name, tags in original.items():
-        if name not in scope or not set(tags).issubset(scope[name]):
-            raise ValueError(f"已登记的范围或标签被移除 {name}")
+    original = plan(load(snapshot))
+    for name, rows in original.items():
+        if name not in matrix or rows.keys() - matrix[name].keys():
+            raise ValueError(f"已登记的范围或标签被移除，或必查任务缺失 {name}")
+        if any(rows[item] != matrix[name][item] for item in rows):
+            raise ValueError(f"已登记的必查取证方式被更改 {name}")
     records = load(target)
     if args.extend:
         for name, expected in matrix.items():
@@ -322,8 +358,8 @@ def main():
         dump(snapshot, scope, replace=True)
         print("已增补待查项，尚未校验。")
         return 0
-    if any(name not in original or set(tags) != set(original[name]) for name, tags in scope.items()):
-        raise ValueError("新增范围或标签需先 --extend 补全模板")
+    if original != matrix:
+        raise ValueError("新增范围、标签或必查任务需先 --extend 补全模板")
     return check(scope, matrix, records, target.parent)
 
 
