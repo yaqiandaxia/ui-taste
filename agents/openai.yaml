@@ -1,4 +1,4 @@
 interface:
   display_name: "UI 评审与优化"
-  short_description: "评审视觉与操作体验，重构交互路径，检查移动端和可访问性并复验改动"
-  default_prompt: "使用 $ui-experience-review 按我的要求处理界面。默认只评审，在给定范围内逐项检查适用规则，三轮实测并校验覆盖，说明证据与缺口。局部只查指定项，不涉及手机端时不加载手机专项。"
+  short_description: "评审原型设计与交付物体验，优化视觉和交互，检查移动端与可访问性"
+  default_prompt: "使用 $ui-experience-review 按我的要求处理界面，默认只评审，区分原型设计与交付物实测，在指定范围内说明问题、依据和改法。"

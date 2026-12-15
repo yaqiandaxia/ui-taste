@@ -4,7 +4,9 @@
 
 ## 尼尔森十大可用性原则
 
-H1–H10 沿用 [Jakob Nielsen 原文顺序](https://www.nngroup.com/articles/ten-usability-heuristics/)。下表提供检查和复验示例。按[启发式评审方法](https://www.nngroup.com/articles/how-to-conduct-a-heuristic-evaluation/)结合真实任务判断，不能替代用户研究或合规判定。
+H1–H10 沿用 [Jakob Nielsen 原文顺序](https://www.nngroup.com/articles/ten-usability-heuristics/)。按[启发式评审方法](https://www.nngroup.com/articles/how-to-conduct-a-heuristic-evaluation/)结合真实任务判断，不能替代用户研究或合规判定。
+
+原型按画面和可演示路径判断。例如 H1 看状态与结果归属，H7 看路径和重复输入，H9 看已有错误提示与恢复入口。缺少画面时说明判断边界，不为逐条核对制造错误。下表及后文的实测、复验示例用于交付物或用户指定的实测。
 
 | 原则 | 操作与证据 | 复验 | 底稿维度 |
 | --- | --- | --- | --- |
