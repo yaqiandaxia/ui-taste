@@ -128,6 +128,7 @@ $ui-experience-review 直接优化 /stores/edit 的移动端表单。
 | [原型评审](references/prototype.md) | 逐页分析已有设计、关键决策和操作成本，区分设计问题与演示限制 |
 | [覆盖与校验](references/coverage.md) | 核对交付物的范围变化、三轮记录、分项结论、证据及受阻原因 |
 | [交互重构](references/interaction.md) | 找出重复输入、跳转和定位成本，比较行内展开、主从分栏与独立详情页 |
+| [长流程与复杂表单](references/complex-forms.md) | 按步骤依赖安排填写顺序，减少跨表重复录入，检查缺件续填、进度变化与提交前纠错 |
 | 手机专项（仅涉及手机时读取） | 检查触控区域、软键盘、手势、横竖屏、长列表和横向表格 |
 | [可访问性](references/accessibility.md) | 检查键盘路径、焦点、对比度、缩放与辅助技术可识别的信息 |
 | [反馈与动效](references/motion.md) | 检查等待反馈、快速切换、布局跳动和减少动态效果模式 |
