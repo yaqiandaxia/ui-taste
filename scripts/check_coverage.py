@@ -259,12 +259,15 @@ def check_row(row, template, item, folder, seen):
 def check(scope, matrix, records, folder):
     errors, blocked, counts = [], [], Counter()
     heuristic_counts = Counter()
+    missing_rounds = {1: [], 2: [], 3: []}
     for name in records.keys() - scope.keys():
         errors.append(f"范围未登记 {name}")
     for name, expected in matrix.items():
         rows = records.get(name)
         if not isinstance(rows, dict):
             errors.append(f"缺少记录或格式错误 {name}")
+            for missing in missing_rounds.values():
+                missing.append(name)
             continue
         for item in rows.keys() - expected.keys():
             errors.append(f"范围未登记 {name} / {item}")
@@ -274,6 +277,7 @@ def check(scope, matrix, records, folder):
                    for k in EXTRA[tag]):
                 errors.append(f"{name} / {tag} 已登记但整组被豁免，请核实适用性")
         seen = set()
+        observed_rounds = set()
         for item, template in expected.items():
             label = f"{name} / {item}"
             row = rows.get(item)
@@ -289,10 +293,16 @@ def check(scope, matrix, records, folder):
                 continue
             counts[row["状态"]] += 1
             notes = row.get("核对", {})
+            # A blocked row may still contain independently verified observations.
+            if row["状态"] in OBSERVED or any(v[0] in OBSERVED for v in notes.values()):
+                observed_rounds.add(row["轮次"])
             heuristic_counts.update(v[0] for k, v in notes.items() if k.startswith("H"))
             if row["状态"] == "受阻":
                 issues = [k for k, v in notes.items() if v[0] == "问题"]
                 blocked.append(label + ("，已确认问题 " + "、".join(issues) if issues else ""))
+        for number, missing in missing_rounds.items():
+            if number not in observed_rounds:
+                missing.append(name)
     for error in errors:
         print(error, file=sys.stderr)
     for label in blocked:
@@ -300,8 +310,12 @@ def check(scope, matrix, records, folder):
     total = sum(len(items) - 1 for items in matrix.values())
     print(f"范围 {len(matrix)} 项，计划 {total} 格，" +
           "，".join(f"{s} {counts[s]}" for s in STATUS) + f"，缺项或无效 {total - sum(counts.values())}")
-    print(f"尼尔森分项记录 {sum(heuristic_counts.values())}/{len(matrix) * 10}，" +
+    verified = sum(heuristic_counts[s] for s in OBSERVED)
+    print(f"尼尔森分项通过或发现问题 {verified}/{len(matrix) * 10}，" +
           "，".join(f"{s} {heuristic_counts[s]}" for s in STATUS))
+    for number, missing in missing_rounds.items():
+        if missing:
+            print(f"第 {number} 轮无有效通过或问题记录的范围（{len(missing)}）：" + "、".join(missing))
     if errors:
         print(f"校验未通过，共 {len(errors)} 处错误。禁止宣称已完整覆盖。", file=sys.stderr)
         return 1
