@@ -27,7 +27,7 @@ mkdir -p "$skills_dir"
 git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$skills_dir/ui-experience-review"
 ```
 
-只在当前项目使用时，复制 [SKILL.md](SKILL.md)、[references/](references/)、[agents/](agents/) 和 [scripts/](scripts/)，四者放在同一个 `ui-experience-review` 目录下。保留 scripts/check_coverage.py，不带入嵌套的 `.git` 目录。
+只在当前项目使用时，将 [SKILL.md](SKILL.md)、[references/](references/)、[agents/](agents/)、[scripts/](scripts/) 和 [assets/](assets/) 一起复制到项目的 `ui-experience-review` 目录下，保留两个校验脚本和报告模板，跳过嵌套的 `.git` 目录。
 
 ### Codex 也可用技能安装器
 
@@ -60,6 +60,7 @@ python3 scripts/check_coverage.py --help
 | --- | --- |
 | 评审 HTML 原型、设计稿或交互方案 | 逐页查看已有画面、弹窗和分支，重点分析审美、信息层级与操作路径 |
 | 评审已开发的页面、系统或流程 | 在指定范围内分三轮实测交付物，核对关联弹窗、状态和分支，运行覆盖校验 |
+| 对照设计稿、截图或原型验收实现 | 按范围核对控件、样式、图标、动效与交互。只查样式时区分内容变化与样式偏差，复验沿用问题编号 |
 | 只给地址，未说明评审对象 | 先看已有上下文。仍无法判断且影响检查内容时，只问一次要评原型还是交付物 |
 | 只看一个组件、只查某个方面 | 局部检查及直接影响，不强制整页矩阵 |
 | 给设计方案、做原型 | 说明推荐布局、核心组件和取舍，按需制作局部可运行原型，不改业务项目 |
@@ -123,6 +124,7 @@ $ui-experience-review 直接优化 /stores/edit 的移动端表单。
 
 | 专项 | 重点 |
 | --- | --- |
+| [UI 还原度审查](references/fidelity.md) | 全量验收先冻结两侧清单，再用 [专项脚本](scripts/check_fidelity.py) 校验记录。可按[单场景模板](assets/report-template.md)和[总报告模板](assets/index-template.md)交付 |
 | [视觉设计](references/visual-design.md) | 判断整屏焦点，探索不同构图，打磨字阶、留白、色彩和组件比例 |
 | [体验评审](references/review.md) | 对照尼尔森十大原则与专项依据，检查一致性和连续操作负担，区分 P0–P3 严重程度和修复顺序 |
 | [原型评审](references/prototype.md) | 逐页分析已有设计、关键决策和操作成本，区分设计问题与演示限制 |
