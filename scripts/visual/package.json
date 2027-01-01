@@ -1,0 +1,19 @@
+{
+  "name": "ui-visual-audit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "parse5": "7.3.0",
+    "playwright-core": "1.65.0",
+    "pngjs": "7.0.0",
+    "postcss": "8.5.6",
+    "postcss-selector-parser": "7.1.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

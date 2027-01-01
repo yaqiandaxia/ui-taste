@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>界面核查</title>
+<style>
+body{margin:20px;font:14px/1.5 system-ui;color:#182335;background:#f4f6fa}
+header{position:sticky;top:0;background:#f4f6fa;padding:8px 0}
+select,button{max-width:100%;font:inherit;padding:6px;margin:4px 4px 4px 0}
+main{display:flex;gap:12px;overflow:auto}article{flex:1;min-width:220px}
+img{width:100%;display:block}main.large article{flex:none}main.large img{width:auto}
+</style>
+<header><button id="prev">上一项</button><select aria-label="场景与状态"></select>
+<button id="next">下一项</button><button id="zoom">原尺寸 / 并排</button></header>
+<main></main>
+<script>
+const rows=__DATA__,select=document.querySelector('select'),main=document.querySelector('main');
+rows.forEach(([k,t],i)=>select.add(new Option([i+1,rows.length].join('/')+'　'+k+' · '+t,i)));
+function render(){
+ main.replaceChildren()
+ rows[select.selectedIndex][2].forEach(({status,file},i)=>{
+  if(status==='missing'&&i===1)return
+  const column=document.createElement('article'),h=document.createElement('h3')
+  h.textContent=['参考','修前','实现'][i]
+  column.append(h)
+  if(file){
+   const a=document.createElement('a'),img=new Image()
+   img.alt=h.textContent;img.src=file;a.href=file;a.target='_blank';a.append(img);column.append(a)
+  }else column.append(status==='blocked'?'采集受阻':'缺少记录')
+  main.append(column)
+ })
+}
+function move(n){select.selectedIndex=(select.selectedIndex+n+rows.length)%rows.length;render()}
+select.onchange=render
+document.querySelector('#prev').onclick=()=>move(-1)
+document.querySelector('#next').onclick=()=>move(1)
+document.querySelector('#zoom').onclick=()=>main.classList.toggle('large')
+render()
+</script></html>

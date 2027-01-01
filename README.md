@@ -27,7 +27,7 @@ mkdir -p "$skills_dir"
 git clone --depth 1 https://github.com/yaqiandaxia/ui-taste.git "$skills_dir/ui-experience-review"
 ```
 
-只在当前项目使用时，将 [SKILL.md](SKILL.md)、[references/](references/)、[agents/](agents/)、[scripts/](scripts/) 和 [assets/](assets/) 一起复制到项目的 `ui-experience-review` 目录下，保留两个校验脚本和报告模板，跳过嵌套的 `.git` 目录。
+只在当前项目使用时，将 [SKILL.md](SKILL.md)、[references/](references/)、[agents/](agents/)、[scripts/](scripts/) 和 [assets/](assets/) 一起复制到项目的 `ui-experience-review` 目录下，保留完整脚本、依赖锁文件和报告模板，跳过 `.git`、`node_modules` 和 `__pycache__` 目录。
 
 ### Codex 也可用技能安装器
 
@@ -51,6 +51,17 @@ python3 scripts/check_coverage.py --help
 其他支持 Agent Skills 的客户端可按各自文档安装完整技能目录。[agents/openai.yaml](agents/openai.yaml) 提供 Codex 的展示信息和默认提示，评审规则写在 `SKILL.md` 和 `references/` 中。如果客户端能读取项目文件但不支持技能发现，可以直接要求它读取这两个位置并按任务选用专项。
 
 **浏览器与截图**　技能本身不附带浏览器。检查点击、滚动、焦点和返回行为时，客户端需要能操作浏览器并访问目标页面。只有截图时，需使用支持图像输入的模型，评审范围限于画面中可见的内容。
+
+### 运行自动化还原检查
+
+网页对照工具需要 Python 3.9+、Node.js 20+ 和可用的 Chrome 或 Chromium。首次使用时，在技能根目录安装依赖并查看命令帮助。
+
+```sh
+npm --prefix scripts/visual ci --ignore-scripts
+python3 scripts/audit.py --help
+```
+
+按[采集计划与绑定](references/visual-tools.md)配置两侧入口和状态，按[还原专项](references/fidelity.md)分别查看源码结构、视觉差异和证据缺口。键盘检查可用 `keyboard: true` 采集真实 Tab 焦点。[批量控件复核](references/reach.md)涉及按压、输入或退出遮挡层时，只在授权的隔离环境执行。
 
 ## 使用方法
 

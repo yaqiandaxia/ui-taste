@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>视觉核验</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1800px;
+      padding: 24px;
+      color: #193347;
+      background: #f4f7fa;
+      font:
+        14px/1.55 system-ui,
+        sans-serif;
+    }
+    a {
+      color: #0658a7;
+    }
+    nav {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+    p {
+      max-width: 85ch;
+    }
+    select,
+    input {
+      background: white;
+      font: inherit;
+      border: 1px solid #99b1c3;
+      border-radius: 6px;
+      padding: 7px;
+      max-width: 100%;
+    }
+    figure {
+      margin: 4px 0;
+      min-width: 0;
+    }
+    figcaption {
+      margin: 6px 0;
+      font-weight: 600;
+    }
+    .pair {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .image {
+      position: relative;
+    }
+    .image img {
+      display: block;
+      width: 100%;
+    }
+    .marker {
+      position: absolute;
+      outline: 2px solid #d33122;
+      pointer-events: none;
+    }
+    .marker b {
+      position: absolute;
+      background: #b62619;
+      color: #fff;
+      left: 0;
+      bottom: 100%;
+      font: 600 12px/1.5 system-ui;
+      padding: 0 4px;
+    }
+    details {
+      margin: 12px 0;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: white;
+    }
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      padding: 8px 10px;
+      border-bottom: 1px solid #dce6ed;
+    }
+    th {
+      background: #dce8f4;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #warn {
+      color: #843508;
+    }
+    #meta {
+      color: #415870;
+    }
+    .hidden {
+      display: none;
+    }
+    @media (max-width: 720px) {
+      body {
+        padding: 12px;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <body>
+    <nav id="links"></nav>
+    <h1 id="title"></h1>
+    <p id="meta"></p>
+    <pre id="warn"></pre>
+    <div id="controls"></div>
+    <main id="body"></main>
+    <script>
+      const data=/*DATA*/
+      const get=id=>document.getElementById(id)
+      const create=(e,p,t)=>{let v=document.createElement(e);p.appendChild(v);if(t!=null)v.textContent=t;return v}
+      function link(root,t,href){const a=create('a',root,t);a.href=href;return a}
+      function table(labels){const tb=create('table',get('body')),row=create('tr',create('thead',tb));labels.forEach(x=>create('th',row,x));return create('tbody',tb)}
+      const stringify=x=>typeof x==='string'?x:JSON.stringify(x)
+      const textFilter=create('input',get('controls'));textFilter.placeholder='筛选名称或属性';textFilter.setAttribute('aria-label','筛选名称或属性')
+      if(data.mode==='index'){
+      get('title').textContent='视觉核验 · '+data.side
+      get('meta').textContent='共 '+data.index.length+' 个场景状态。对象数包含重复层与单侧候选，不代表独立缺陷数。'
+      const rows=table(['场景与状态','检查结果','差异候选对象'])
+      data.index.forEach(([name,status,num],i)=>{const r=create('tr',rows);link(create('td',r),name,i+'.html');create('td',r,status);create('td',r,num)})
+      textFilter.oninput=()=>Array.from(rows.children).forEach(r=>r.hidden=!r.textContent.includes(textFilter.value))
+      }else{
+      const {i,title,images,entries,warnings,pixels,count}=data
+      link(get('links'),'全部场景','index.html')
+      if(i>0)link(get('links'),'上一项',(i-1)+'.html')
+      if(i+1<count)link(get('links'),'下一项',(i+1)+'.html')
+      get('title').textContent=title
+      get('meta').textContent=pixels?.total?'整屏 '+pixels.total+' 像素，变化 '+pixels.changed+'，最大通道差 '+pixels.max:'整屏不可直接量化'
+      get('warn').textContent=warnings.join('\n')
+      const menu=create('select',get('controls'));menu.setAttribute('aria-label','选择对象')
+      const root=get('body'),pair=create('div',root);pair.className='pair'
+      const panels=images.slice(0,2).map((url,j)=>{const fig=create('figure',pair);if(!url){create('p',fig,'缺图');return}
+      link(create('figcaption',fig),j?'实现原图':'参考原图',url)
+      const holder=create('div',fig);holder.className='image';const im=create('img',holder);im.alt=j?'实现':'参考';im.src=url;const crop=create('canvas',fig);crop.hidden=true;return {im,crop,holder}})
+      if(images[2])link(get('links'),'全屏差分图',images[2])
+      const details=create('pre',root)
+      const rows=table(['分类','线索','属性','参考值','实现值'])
+      function update(){
+      rows.replaceChildren();details.textContent=''
+      const id=menu.value,e=entries[id],key='D'+(+id+1)
+      panels.forEach((p,j)=>{
+      if(!p)return
+      p.holder.querySelectorAll('.marker').forEach(m=>m.remove());p.crop.style.display='none'
+      const list=e?.boxes[j]||[]
+      if(!p.im.naturalWidth||list.length!==1)return
+      const [[x,y,w,h],path,hit]=list[0],W=p.im.naturalWidth,H=p.im.naturalHeight
+      details.textContent+=(j?'实现 ':'参考 ')+path+'　'+[x,y,w,h].join(', ')+'　'+hit+'\n'
+      if(x<0||y<0||x+w>W||y+h>H)return
+      const m=create('div',p.holder);m.className='marker';create('b',m,key)
+      Object.assign(m.style,{left:x/W*100+'%',top:y/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'})
+      const l=Math.max(0,Math.floor(x)-35),t=Math.max(0,Math.floor(y)-32)
+      p.crop.width=Math.min(W-l,Math.ceil(w)+70);p.crop.height=Math.min(H-t,Math.ceil(h)+64);p.crop.style.display='block'
+      const c=p.crop.getContext('2d');c.drawImage(p.im,-l,-t);c.strokeStyle='#cf2118';c.lineWidth=2;c.strokeRect(x-l,y-t,w,h);c.fillStyle='#a92319';c.font='bold 13px system-ui';c.fillText(key,x-l,Math.max(13,y-t-4))
+      })
+      if(!e)return
+      details.textContent=key+' '+e.reason+(e.moving?' · 动态待核':'')+'\n'+details.textContent
+      e.rows.forEach(a=>{const r=create('tr',rows);a.forEach(v=>create('td',r,stringify(v)))})
+      }
+      function options(){menu.replaceChildren();entries.forEach((e,j)=>{if((e.id+e.rows.map(r=>r[2]).join(' ')).includes(textFilter.value)){const option=create('option',menu,'D'+(j+1)+' '+e.id);option.value=j}});update()}
+      panels.forEach(p=>{if(p)p.im.onload=update});menu.onchange=update;textFilter.oninput=options;options()
+      }
+    </script>
+  </body>
+</html>
